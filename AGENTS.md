@@ -4,7 +4,7 @@ Project: Zaro, a voice-first udhaar ledger for Indian shopkeepers. Next.js 14, T
 Hackathon deadline: 30 Nov, 11:59 pm. The repo must stay green and runnable at all times.
 
 ## Golden rules
-1. Baseline is green: `npm test` (195 tests), `npm run typecheck`, `npm run build`. After EVERY task run all three. If anything fails, fix it or run `git checkout -- .`. Never leave the repo red.
+1. Baseline is green: `npm test` (193 tests), `npm run typecheck`, `npm run build`. After EVERY task run all three. If anything fails, fix it or run `git checkout -- .`. Never leave the repo red.
 2. One task per session. Do only what the task says. No refactors, renames, reformatting sweeps or "improvements".
 3. Do NOT edit `src/core/**`, `src/adapters/kirana/**`, `src/session/**`, `src/server/**` or anything in `tests/` unless the task names that exact file. Never delete, skip or weaken a test to make it pass.
 4. No new dependencies and no version bumps unless the task says so. Never hand-edit `package-lock.json`.

@@ -7,6 +7,8 @@ export interface Customer {
   phone: string;
   /** positive = customer owes the shop */
   balance: number;
+  creditLimit?: number;
+  oldestDueDays?: number;
   reminder: { scheduled: boolean; cancelled_reason?: "paid" };
 }
 export interface Merchant { id: string; name: string; upi_vpa: string }
@@ -40,13 +42,15 @@ export function applyEntry(state: LedgerState, entry: ZaroEntry): ApplyResult {
   balance = round2(balance);
 
   let reminder = c.reminder;
+  let oldestDueDays = c.oldestDueDays;
   if (balance <= 0) {
     reminder = { scheduled: false, cancelled_reason: c.reminder.scheduled ? "paid" : c.reminder.cancelled_reason };
+    if (oldestDueDays !== undefined) oldestDueDays = 0;
   } else if (entry.kind === "sale" && entry.payment_type.value === "udhaar") {
     reminder = { scheduled: true };
   }
 
-  const updated: Customer = { ...c, balance, reminder };
+  const updated: Customer = { ...c, balance, reminder, ...(oldestDueDays !== undefined ? { oldestDueDays } : {}) };
   return {
     ok: true,
     customer: updated,

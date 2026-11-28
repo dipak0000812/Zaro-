@@ -2,19 +2,19 @@ import type { LedgerState } from "./ledger";
 
 /** Pre-seeded demo merchant. Phone numbers and the UPI id are fictional placeholders. */
 export function createDemoLedger(): LedgerState {
-  const mk = (id: string, name: string, aliases: string[], phone: string, balance: number) => ({
-    id, name, aliases, phone, balance,
+  const mk = (id: string, name: string, aliases: string[], phone: string, balance: number, oldestDueDays = 0, creditLimit = 1000) => ({
+    id, name, aliases, phone, balance, creditLimit, oldestDueDays,
     reminder: { scheduled: balance > 0 },
   });
   const customers = [
-    mk("c_sharma", "Sharma Ji (Corner Wale)", ["sharma ji", "sharmaji", "sharma ji corner", "corner wale", "sharma ji corner wale"], "910000000001", 320),
-    mk("c_sharma_med", "Sharma Medical", ["sharma medical", "medical wale", "sharma chemist"], "910000000002", 0),
-    mk("c_ramesh", "Ramesh Bhai", ["ramesh bhai", "ramesh", "ramesh bhaiya"], "910000000003", 100),
-    mk("c_sunita", "Sunita Didi", ["sunita didi", "sunita", "sunita ben"], "910000000004", 540),
-    mk("c_mohan", "Mohan Chacha", ["mohan chacha", "mohan", "chacha"], "910000000005", 0),
-    mk("c_fatima", "Fatima Aunty", ["fatima aunty", "fatima", "fatima baji"], "910000000006", 215),
-    mk("c_gurpreet", "Gurpreet Paaji", ["gurpreet paaji", "gurpreet", "gurpreet ji"], "910000000007", 0),
-    mk("c_lakshmi", "Lakshmi Amma", ["lakshmi amma", "lakshmi", "laxmi amma"], "910000000008", 80),
+    mk("c_sharma", "Sharma Ji (Corner Wale)", ["sharma ji", "sharmaji", "sharma ji corner", "corner wale", "sharma ji corner wale"], "910000000001", 320, 12, 1000),
+    mk("c_sharma_med", "Sharma Medical", ["sharma medical", "medical wale", "sharma chemist"], "910000000002", 0, 0, 1000),
+    mk("c_ramesh", "Ramesh Bhai", ["ramesh bhai", "ramesh", "ramesh bhaiya"], "910000000003", 100, 5, 1000),
+    mk("c_sunita", "Sunita Didi", ["sunita didi", "sunita", "sunita ben"], "910000000004", 540, 14, 1000),
+    mk("c_mohan", "Mohan Chacha", ["mohan chacha", "mohan", "chacha"], "910000000005", 0, 0, 1000),
+    mk("c_fatima", "Fatima Aunty", ["fatima aunty", "fatima", "fatima baji"], "910000000006", 215, 45, 1000),
+    mk("c_gurpreet", "Gurpreet Paaji", ["gurpreet paaji", "gurpreet", "gurpreet ji"], "910000000007", 0, 0, 1000),
+    mk("c_lakshmi", "Lakshmi Amma", ["lakshmi amma", "lakshmi", "laxmi amma"], "910000000008", 80, 10, 1000),
   ];
   return {
     merchant: { id: "gupta_kirana", name: "Gupta Kirana", upi_vpa: "guptakirana@upi" },

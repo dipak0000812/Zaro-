@@ -7,13 +7,16 @@ Speak a sale or a payment in Hindi, English or both. The app turns it into an it
 Zaro is a voice-first udhaar (credit) ledger for Indian kirana shopkeepers.
 Speak a sale or payment in Hindi, English or Hinglish and it produces a structured, audited ledger entry.
 Every field carries a confidence score; low-confidence entries are held as Voice Drafts until the shopkeeper confirms them.
-The deterministic parser covers the full demo with no internet connection required.
+The deterministic parser covers the full demo; the parser runs offline; the mic needs internet.
 An optional LLM (Groq or Gemini) can be added for free-form speech that the parser does not reach.
 
 ## Known limits
-- **Mic requires Chrome or Edge** — voice input uses the browser Web Speech API, which is not available in Firefox or Safari.
+- **Mic requires Chrome or Edge** — voice input uses the browser Web Speech API, which is not available in Firefox or Safari; audio goes to the browser's speech service.
+- **Node 22+ needed for local `npm test`** (Docker builds on Node 20 and does not run tests).
 - **LLM keys are optional** — without `GROQ_API_KEY` or `GEMINI_API_KEY` the app runs entirely on the deterministic parser; the full demo flow works without any key.
-- **Demo data is fictional** — all customer names, balances and transactions shown in the sample chips are made-up test fixtures, not real shopkeeper records.
+- **WhatsApp receipt links need a deployed HTTPS origin** (not localhost on mobile).
+- **Demo data is fictional** — all customer names, balances and transactions shown in the sample chips are made-up test fixtures, not real shopkeeper records; demo phone numbers are placeholders.
+- **Ledger is stored in browser localStorage**.
 
 ## Run with Docker (recommended for judging)
 ```bash
@@ -22,12 +25,12 @@ docker compose up --build
 ```
 - Voice input needs Chrome or Edge (Web Speech API) and microphone permission; `localhost` counts as a secure context. Without a mic, tap the sample chips or use "Type instead".
 - Optional: copy `.env.example` to `.env` and set `GROQ_API_KEY` and/or `GEMINI_API_KEY` to let an LLM help with free-form speech. Without keys the app shows its full flow using the deterministic parser.
-- Tests: `npm ci && npm test` (195 tests), typecheck: `npm run typecheck`.
+- Tests: `npm ci && npm test` (193 tests), typecheck: `npm run typecheck`.
 
 ## Run
 ```bash
 npm install
-npm test            # 156 tests
+npm test            # 193 tests
 npm run dev         # http://localhost:3000
 npm run build && npm start
 ```
@@ -51,9 +54,6 @@ Then use the mic for the same sentences. The latency badge is measured in the br
 - `src/server`: LLM adapters (Groq, Gemini) and the fallback chain
 - `src/app`: `/` single screen, `/api/parse`, `/pay`, manifest
 - `docs/DESIGN-M1.md`, `docs/DESIGN-M2.md`
-
-## Swapping the domain on Nov 27
-Write a new `src/adapters/<domain>` (schema, lexicon, extractor, outputs). Keep `src/core`, the session reducer's shape, and the UI shell.
 
 ## Verified here vs. not
 Verified in a sandbox: unit and UI-interaction tests, typecheck, production build, and live requests to `/`, `/api/parse`, `/pay` and the manifest.

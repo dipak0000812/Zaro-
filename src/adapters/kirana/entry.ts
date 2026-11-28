@@ -6,6 +6,8 @@ import type { Customer } from "./ledger";
 import type { ReviewReason, ZaroEntry } from "./schema";
 
 export const NOTE_UNCLEAR_TOTAL = "multiple amounts spoken, none marked as total";
+export const NOTE_PER_UNIT_RATE = "per-unit rate spoken without total";
+export const NOTE_MULTI_CUSTOMER = "multiple customers mentioned in one sentence";
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export function addAudit(entry: ZaroEntry, ev: Omit<AuditEvent, "ts">, now: Clock = () => new Date()): ZaroEntry {
@@ -25,8 +27,24 @@ export function finalizeEntry(
   const reasons: ReviewReason[] = [];
   const { customer, total } = entry;
 
-  if (customer.value === null) reasons.push(entry.customer_candidates.length > 1 ? "customer_ambiguous" : "customer_unknown");
-  if (total.value === null) reasons.push(total.note === NOTE_UNCLEAR_TOTAL ? "total_unclear" : "total_missing");
+  if (customer.value === null) {
+    reasons.push(
+      customer.note === NOTE_MULTI_CUSTOMER
+        ? "multi_customer"
+        : entry.customer_candidates.length > 1
+          ? "customer_ambiguous"
+          : "customer_unknown",
+    );
+  }
+  if (total.value === null) {
+    reasons.push(
+      total.note === NOTE_PER_UNIT_RATE
+        ? "per_unit_rate"
+        : total.note === NOTE_UNCLEAR_TOTAL
+          ? "total_unclear"
+          : "total_missing",
+    );
+  }
   if (entry.kind === "sale" && entry.payment_type.value === "unspecified") reasons.push("payment_type_missing");
 
   // Math check only when item prices were actually spoken.
@@ -38,6 +56,14 @@ export function finalizeEntry(
     if (bad) reasons.push("item_sum_mismatch");
   }
   if (total.value !== null && total.value > LARGE_AMOUNT) reasons.push("amount_unusually_large");
+  if (entry.kind === "sale" && entry.payment_type.value === "udhaar" && customer.value && total.value !== null) {
+    const c = opts.customers.find((x) => x.id === customer.value);
+    if (c) {
+      const overLimit = c.creditLimit !== undefined && c.balance + total.value > c.creditLimit;
+      const overdue = c.oldestDueDays !== undefined && c.oldestDueDays > 30 && c.balance > 0;
+      if (overLimit || overdue) reasons.push("credit_limit_or_overdue");
+    }
+  }
   if (entry.kind === "payment" && customer.value && total.value !== null) {
     const c = opts.customers.find((x) => x.id === customer.value);
     if (c && total.value > c.balance) reasons.push("payment_exceeds_balance");
@@ -88,7 +114,11 @@ export type TransitionResult = { ok: true; entry: ZaroEntry } | { ok: false; err
  * "Surprising but possibly true" warnings. The readback asks about them directly ("500 rupaye. Pakka?"),
  * so an explicit yes acknowledges them. Everything else is missing or contradictory data and is a hard block.
  */
-export const SOFT_REASONS: ReadonlySet<ReviewReason> = new Set<ReviewReason>(["amount_unusually_large", "payment_exceeds_balance"]);
+export const SOFT_REASONS: ReadonlySet<ReviewReason> = new Set<ReviewReason>([
+  "amount_unusually_large",
+  "payment_exceeds_balance",
+  "credit_limit_or_overdue",
+]);
 
 /** Maker-checker: a draft with an unresolved HARD review reason can never be confirmed, however it is asked. */
 export function confirmDraft(entry: ZaroEntry, by: "voice" | "tap", now: Clock = () => new Date()): TransitionResult {

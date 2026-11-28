@@ -12,12 +12,15 @@ export const PaymentTypeSchema = z.enum(["udhaar", "cash", "upi", "unspecified"]
 export const ReviewReasonSchema = z.enum([
   "customer_unknown",
   "customer_ambiguous",
+  "multi_customer",
   "total_missing",
   "total_unclear",
+  "per_unit_rate",
   "item_sum_mismatch",
   "payment_type_missing",
   "payment_exceeds_balance",
   "amount_unusually_large",
+  "credit_limit_or_overdue",
   "low_confidence_field",
 ]);
 export type ReviewReason = z.infer<typeof ReviewReasonSchema>;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import Logo from "../src/components/brand/Logo";
 import { LOGO } from "../src/components/brand/logo-data";
 import Floaty from "../src/components/landing/Floaty";
@@ -57,40 +57,19 @@ describe("brand kit files", () => {
   });
 });
 
-describe("photos", () => {
-  const files = ["phone-hand", "gupta-kirana", "counter-grain", "counter-bills", "counter-weight", "counter-colour", "chai-sticker"].map((n) => `photos/${n}.webp`);
-  it.each(files)("%s is a WebP under the 250 KB page-weight budget", (f) => {
-    const b = readFileSync(pub(f));
-    expect(b.subarray(0, 4).toString()).toBe("RIFF");
-    expect(b.subarray(8, 12).toString()).toBe("WEBP");
-    expect(statSync(pub(f)).size).toBeLessThan(250 * 1024);
+describe("clean IP (no unlicensed photos)", () => {
+  it("public/photos is removed so no unlicensed photo assets are shipped", () => {
+    expect(existsSync(pub("photos"))).toBe(false);
   });
-  it("only the reviewed files are shipped (no raw uploads or moodboard images)", () => {
-    expect(readdirSync(pub("photos")).sort()).toEqual(files.map((f) => f.replace("photos/", "")).sort());
-  });
-  it("every photo on the page has real alt text, and the sticker is decorative", () => {
+  it("Landing renders zero /photos/ references and uses original vector art", () => {
     const html = renderToString(<Landing />);
-    for (const f of files.filter((x) => !x.includes("chai"))) {
-      expect(html).toContain(f);
-      const m = html.match(new RegExp(`<img[^>]*src="/${f}"[^>]*>`));
-      expect(m, f).not.toBeNull();
-      expect(m![0]).toMatch(/alt="[^"]{25,}"/);
-    }
-    expect(html).toMatch(/<img[^>]*chai-sticker\.webp[^>]*alt=""[^>]*aria-hidden="true"/);
+    expect(html).not.toContain("/photos/");
   });
   it("the counter gallery renders four captioned tiles", () => {
     const html = renderToString(<Landing />);
     expect(html).toContain('id="counter"');
     expect(count(html, /<figure class="gtile"/g)).toBe(4);
     for (const c of ["Grains by the sack", "Paper bills, one calculator", "Sold by weight", "Every shelf, every day"]) expect(html).toContain(c);
-  });
-  it("photos are never displayed larger than their native width", () => {
-    const html = renderToString(<Landing />);
-    const widths: Record<string, number> = { "counter-grain": 735, "counter-bills": 720, "counter-weight": 675, "counter-colour": 736 };
-    for (const [n, w] of Object.entries(widths)) {
-      const m = html.match(new RegExp(`src="/photos/${n}\\.webp"[^>]*width="(\\d+)"|width="(\\d+)"[^>]*src="/photos/${n}\\.webp"`));
-      expect(Number(m?.[1] ?? m?.[2])).toBeLessThanOrEqual(w);
-    }
   });
 });
 

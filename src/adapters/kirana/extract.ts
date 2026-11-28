@@ -4,7 +4,7 @@ import { COMMIT_THRESHOLD } from "../../core/gate";
 import { dice } from "../../core/fuzzy";
 import { parseNumberSpans, type NumberSpan } from "../../core/numbers";
 import type { AuditEvent, Clock } from "../../core/types";
-import { finalizeEntry, NOTE_UNCLEAR_TOTAL } from "./entry";
+import { finalizeEntry, NOTE_MULTI_CUSTOMER, NOTE_PER_UNIT_RATE, NOTE_UNCLEAR_TOTAL } from "./entry";
 import * as L from "./lexicon";
 import type { Customer } from "./ledger";
 import type { Item, PaymentType, Unit, ZaroEntry } from "./schema";
@@ -48,8 +48,46 @@ export function matchCustomer(phrase: string[], customers: Customer[]): Customer
   const top = ranked[0];
   const second = ranked[1];
   if (!top || top.score < 0.6) return { id: null, confidence: 0.2, candidates };
-  if (second && top.score - second.score < 0.15) return { id: null, confidence: 0.5, candidates };
+  if (second && top.score - second.score < 0.2) return { id: null, confidence: 0.5, candidates };
   return { id: top.c.id, confidence: 0.5 + 0.47 * top.score, candidates };
+}
+
+/** Detects when a single sentence mentions two or more distinct customers via their aliases. */
+function detectMultipleCustomers(
+  tokens: string[],
+  customers: Customer[],
+): { multi: boolean; candidates: { id: string; name: string; score: number }[] } {
+  const C = tokens.map(canon);
+  const hits: Array<{ c: Customer; start: number; end: number }> = [];
+  for (const c of customers) {
+    for (const a of c.aliases) {
+      const A = tokenize(a).map(canon).filter(Boolean);
+      if (A.length === 0) continue;
+      for (let i = 0; i <= C.length - A.length; i++) {
+        if (A.every((tok, k) => C[i + k] === tok)) {
+          hits.push({ c, start: i, end: i + A.length });
+        }
+      }
+    }
+  }
+  hits.sort((a, b) => (b.end - b.start) - (a.end - a.start));
+  const used = new Set<number>();
+  const picked: Customer[] = [];
+  for (const h of hits) {
+    if (picked.some((p) => p.id === h.c.id)) continue;
+    let overlaps = false;
+    for (let i = h.start; i < h.end; i++) {
+      if (used.has(i)) { overlaps = true; break; }
+    }
+    if (overlaps) continue;
+    for (let i = h.start; i < h.end; i++) used.add(i);
+    picked.push(h.c);
+  }
+  if (picked.length < 2) return { multi: false, candidates: [] };
+  return {
+    multi: true,
+    candidates: picked.slice(0, 3).map((c) => ({ id: c.id, name: c.name, score: 0.9 })),
+  };
 }
 
 /** The spoken name is everything before the first particle (ko/ne/...), number, unit, item or payment word. */
@@ -72,12 +110,30 @@ export function customerPhrase(tokens: string[], spans: NumberSpan[]): { phrase:
 interface Role {
   span: NumberSpan;
   kind: "qty" | "money";
+  isRate?: boolean;
   unit?: { unit: Unit; factor: number };
   unitIdx?: number;
 }
 
+function isPerUnitRate(tokens: string[], span: NumberSpan): boolean {
+  const t0 = tokens[span.end] !== undefined ? canon(tokens[span.end]) : "";
+  const t1 = tokens[span.end + 1] !== undefined ? canon(tokens[span.end + 1]) : "";
+  const t2 = tokens[span.end + 2] !== undefined ? canon(tokens[span.end + 2]) : "";
+  const isPerWord = (w: string) => w === "per" || w === "prati";
+  const isUnit = (w: string) => w !== "" && L.UNITS.has(w);
+  const isMoney = (w: string) => w !== "" && L.MONEY_WORDS.has(w);
+  const isGen = (w: string) => w === "ka" || w === "ke" || w === "ki";
+  if (isPerWord(t0) && isUnit(t1)) return true;
+  if (isMoney(t0) && isUnit(t1)) return true;
+  if (isMoney(t0) && isPerWord(t1) && isUnit(t2)) return true;
+  if (isMoney(t0) && isGen(t1) && (isUnit(t2) || t2 === "hisab")) return true;
+  if (isGen(t0) && isUnit(t1)) return true;
+  return false;
+}
+
 function classify(tokens: string[], spans: NumberSpan[]): Role[] {
   return spans.map((span): Role => {
+    if (isPerUnitRate(tokens, span)) return { span, kind: "money", isRate: true };
     const nextTok = tokens[span.end];
     const nextC = nextTok === undefined ? undefined : canon(nextTok);
     const prevC = span.start > 0 ? canon(tokens[span.start - 1]) : undefined;
@@ -185,8 +241,14 @@ export function extractEntry(raw: string, ctx: ExtractContext): ZaroEntry {
 
   // customer
   const { phrase, particle } = customerPhrase(tokens, spans);
-  const match = matchCustomer(phrase, ctx.customers);
-  log("match", match.id ? `customer matched: ${match.id}` : "customer not resolved", { phrase, candidates: match.candidates });
+  const multi = detectMultipleCustomers(tokens, ctx.customers);
+  const match = multi.multi
+    ? { id: null, confidence: 0.4, candidates: multi.candidates, note: NOTE_MULTI_CUSTOMER }
+    : { ...matchCustomer(phrase, ctx.customers), note: undefined };
+  log("match", multi.multi ? "multiple customers mentioned" : match.id ? `customer matched: ${match.id}` : "customer not resolved", {
+    phrase,
+    candidates: match.candidates,
+  });
 
   // items + kind
   const items = buildItems(tokens, roles);
@@ -196,29 +258,38 @@ export function extractEntry(raw: string, ctx: ExtractContext): ZaroEntry {
 
   // money
   const moneyRoles = roles.filter((r) => r.kind === "money");
-  const explicit = moneyRoles.find((r) => r.span.start > 0 && L.TOTAL_MARKERS.has(canon(tokens[r.span.start - 1])));
-  const totalRole = explicit ?? (moneyRoles.length === 1 ? moneyRoles[0] : undefined);
+  const hasRate = moneyRoles.some((r) => r.isRate);
+  const nonRateMoney = moneyRoles.filter((r) => !r.isRate);
+  const explicit = nonRateMoney.find((r) => r.span.start > 0 && L.TOTAL_MARKERS.has(canon(tokens[r.span.start - 1])));
+  const totalRole = explicit ?? (nonRateMoney.length === 1 && !hasRate ? nonRateMoney[0] : undefined);
 
+  let assignedMoney = 0;
   if (kind === "sale") {
-    for (const r of moneyRoles.filter((x) => x !== totalRole)) {
+    for (const r of nonRateMoney.filter((x) => x !== totalRole)) {
       const owner = [...items].reverse().find((it) => it._end <= r.span.start);
-      if (owner && owner.amount === null) { owner.amount = r.span.value; owner.amount_confidence = r.span.confidence; }
+      if (owner && owner.amount === null) {
+        owner.amount = r.span.value;
+        owner.amount_confidence = r.span.confidence;
+        assignedMoney++;
+      }
     }
   }
 
   let totalValue: number | null = null;
   let totalConf = 0;
   let totalNote: string | undefined;
-  if (totalRole && (kind === "sale" || moneyRoles.length === 1)) {
+  if (totalRole && (kind === "sale" || nonRateMoney.length === 1)) {
     totalValue = totalRole.span.value;
     totalConf = totalRole.span.confidence;
     const c = corrections.find((x) => x.applies_to === "amount" && x.to === totalValue);
     if (c) { totalConf *= 0.95; totalNote = `self-corrected ${c.from} -> ${c.to}`; }
-  } else if (kind === "sale" && items.length > 0 && items.every((i) => i.amount !== null)) {
+  } else if (kind === "sale" && items.length > 0 && items.every((i) => i.amount !== null) && assignedMoney === nonRateMoney.length) {
     totalValue = round2(items.reduce((a, i) => a + (i.amount as number), 0));
     totalConf = 0.9;
     totalNote = "derived from spoken item prices";
-  } else if (moneyRoles.length > 1) {
+  } else if (kind === "sale" && hasRate && !explicit) {
+    totalNote = NOTE_PER_UNIT_RATE;
+  } else if (nonRateMoney.length > 1) {
     totalNote = NOTE_UNCLEAR_TOTAL;
   }
 
@@ -235,7 +306,7 @@ export function extractEntry(raw: string, ctx: ExtractContext): ZaroEntry {
     kind,
     raw_transcript: raw,
     normalized_transcript: normalized,
-    customer: sf(match.id, match.confidence),
+    customer: sf(match.id, match.confidence, match.note),
     customer_candidates: match.candidates,
     items: items.map(({ _start, _end, ...it }) => it),
     total: sf(totalValue, totalConf, totalNote),

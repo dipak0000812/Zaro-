@@ -13,12 +13,15 @@ const pct = (c: number) => `${Math.round(c * 100)}%`;
 const REASON_TEXT: Record<ReviewReason, string> = {
   customer_unknown: "Customer not found",
   customer_ambiguous: "Which customer?",
+  multi_customer: "Two customers in one sentence",
   total_missing: "Total not heard",
   total_unclear: "Several amounts, which is the total?",
+  per_unit_rate: "Per-unit rate spoken — total missing",
   item_sum_mismatch: "Item prices don’t add up to the total",
   payment_type_missing: "Udhaar or cash?",
   payment_exceeds_balance: "More than the balance owed",
   amount_unusually_large: "Unusually large amount",
+  credit_limit_or_overdue: "Credit limit or overdue alert (>30 days)",
   low_confidence_field: "Low confidence",
 };
 
