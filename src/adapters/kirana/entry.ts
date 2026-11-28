@@ -36,7 +36,7 @@ export function finalizeEntry(
           : "customer_unknown",
     );
   }
-  if (total.value === null) {
+  if (total.value === null || total.value === 0) {
     reasons.push(
       total.note === NOTE_PER_UNIT_RATE
         ? "per_unit_rate"
@@ -71,7 +71,7 @@ export function finalizeEntry(
 
   const fields: GateField[] = [
     { name: "customer", confidence: customer.value === null ? 0 : customer.confidence_score, critical: true },
-    { name: "total", confidence: total.value === null ? 0 : total.confidence_score, critical: true },
+    { name: "total", confidence: total.value === null || total.value === 0 ? 0 : total.confidence_score, critical: true },
     { name: "payment_type", confidence: entry.payment_type.confidence_score, critical: entry.kind === "sale" },
     ...entry.items
       .filter((i) => i.amount !== null)
@@ -83,7 +83,7 @@ export function finalizeEntry(
   const next: ZaroEntry = {
     ...entry,
     customer: { ...customer, needs_review: customer.value === null || customer.confidence_score < th },
-    total: { ...total, needs_review: total.value === null || total.confidence_score < th },
+    total: { ...total, needs_review: total.value === null || total.value === 0 || total.confidence_score < th },
     payment_type: {
       ...entry.payment_type,
       needs_review: (entry.kind === "sale" && entry.payment_type.value === "unspecified") || entry.payment_type.confidence_score < th,

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import Image from "next/image";
 import ZaroApp from "../ZaroApp";
 import Logo from "../brand/Logo";
 import LogoInView from "../brand/LogoInView";
@@ -6,6 +7,7 @@ import {
   CounterScene, Shopkeeper, StickerBell, StickerCapsule, StickerChat, StickerCoin, StickerJar,
   StickerMic, StickerNote, StickerQR, StickerQueue, StickerReceipt, StickerShield, StickerWrench,
 } from "../art";
+import { StickerChaiPhoto } from "../PhotoSticker";
 import Floaty from "./Floaty";
 import HeroTransform from "./HeroTransform";
 import Parallax from "./Parallax";
@@ -20,12 +22,12 @@ const PHRASES = [
   "udhaar likho", "sawa sau", "ne sau rupaye diye", "शर्मा जी", "do kilo chawal", "ek sau paisath",
 ];
 
-/** Vector illustrations for the "counter" strip (100% original IP). */
+/** Photos for the "counter" strip. Each is text-free (or cropped to be), shown at or below its native size. */
 const GALLERY = [
-  { Art: StickerJar, tilt: -2.2, drop: 0, caption: "Grains by the sack" },
-  { Art: StickerNote, tilt: 1.6, drop: 46, caption: "Paper bills, one calculator" },
-  { Art: StickerShield, tilt: -1.2, drop: 14, caption: "Sold by weight" },
-  { Art: StickerReceipt, tilt: 2.1, drop: 60, caption: "Every shelf, every day" },
+  { src: "/photos/counter-grain.webp", w: 735, h: 1030, tilt: -2.2, drop: 0, caption: "Grains by the sack", alt: "A shop interior with shelves of packaged goods and jute sacks of grains and lentils on the floor" },
+  { src: "/photos/counter-bills.webp", w: 720, h: 1282, tilt: 1.6, drop: 46, caption: "Paper bills, one calculator", alt: "A desk covered in printed paper bills with a calculator and pens" },
+  { src: "/photos/counter-weight.webp", w: 675, h: 1200, tilt: -1.2, drop: 14, caption: "Sold by weight", alt: "Shelves of dried fruits and nuts in clear bags with tags, sold by weight" },
+  { src: "/photos/counter-colour.webp", w: 736, h: 981, tilt: 2.1, drop: 60, caption: "Every shelf, every day", alt: "A bright, colourful store with neat shelves of snacks and a billing counter" },
 ] as const;
 
 function Section({ id, className = "", children }: { id?: string; className?: string; children: ReactNode }) {
@@ -70,7 +72,7 @@ export default function Landing() {
             <VoiceRibbon />
             <HeroTransform />
             <Floaty Art={StickerCoin} anim="b" depth={22} delay={0} pop={0.15} rot={-10} style={{ width: 92, top: "-3%", left: "-5%" }} />
-            <Floaty Art={StickerJar} anim="c" depth={16} delay={-2} pop={0.3} rot={8} style={{ width: 92, top: "-7%", right: "5%" }} />
+            <Floaty Art={StickerChaiPhoto} anim="c" depth={16} delay={-2} pop={0.3} rot={8} style={{ width: 92, top: "-7%", right: "5%" }} />
             <Floaty Art={StickerChat} anim="a" depth={26} delay={-1} pop={0.45} rot={-6} style={{ width: 100, bottom: "9%", left: "-7%" }} />
             <Floaty Art={StickerQR} anim="d" depth={12} delay={-3} pop={0.6} rot={10} className="stk-hide-sm" style={{ width: 78, top: "34%", right: "-6%" }} />
             <Floaty Art={Shopkeeper} anim="c" depth={8} delay={-1.5} pop={0.75} rot={0} className="hero-char" style={{ width: 168, right: -14, bottom: -22 }} />
@@ -106,9 +108,9 @@ export default function Landing() {
           </Reveal>
           <Parallax className="gallery">
             {GALLERY.map((g, i) => (
-              <Reveal key={g.caption} delay={i * 90} className="gcell">
+              <Reveal key={g.src} delay={i * 90} className="gcell">
                 <figure className="gtile" style={v({ "--tilt": `${g.tilt}deg`, "--drop": `${g.drop}px` })}>
-                  <g.Art className="gtile-art" />
+                  <Image unoptimized src={g.src} width={g.w} height={g.h} sizes="(max-width: 700px) 45vw, 260px" alt={g.alt} />
                   <figcaption>{g.caption}</figcaption>
                 </figure>
               </Reveal>
@@ -139,7 +141,7 @@ export default function Landing() {
           <div className="hand-grid">
             <Parallax className="hand-visual">
               <div className="blob blob-c" aria-hidden="true" />
-              <Shopkeeper className="hand-photo" />
+              <Image unoptimized className="hand-photo" src="/photos/phone-hand.webp" width={641} height={894} sizes="(max-width: 700px) 80vw, 360px" alt="A hand holding a phone that shows a verified Zaro entry, an itemised receipt and a Send on WhatsApp button" />
               <Floaty Art={StickerReceipt} anim="b" depth={20} delay={-1} pop={0.2} rot={-8} style={{ width: 84, top: "6%", left: "-4%" }} />
               <Floaty Art={StickerCoin} anim="c" depth={26} delay={-2} pop={0.4} rot={10} style={{ width: 72, bottom: "22%", right: "-2%" }} />
               <span className="callout co-1">Verified</span>
@@ -184,7 +186,7 @@ export default function Landing() {
           <div className="who-grid">
             <Reveal>
               <figure className="poster">
-                <CounterScene className="poster-art" />
+                <Image unoptimized src="/photos/gupta-kirana.webp" width={736} height={1104} sizes="(max-width: 900px) 80vw, 380px" alt="Illustration of a busy neighbourhood kirana store with three children at the counter and a Hindi signboard reading Gupta Kirana Store" />
                 <figcaption>Gupta Kirana, our demo shop</figcaption>
               </figure>
             </Reveal>

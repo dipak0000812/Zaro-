@@ -237,6 +237,15 @@ export function runBenchmark() {
   let zaroSilentErrors = 0;
   let heldAsDraftCount = 0;
 
+  // Confusion matrix counters
+  let verifiedCorrect = 0;
+  let verifiedWrong = 0;
+  let heldCorrect = 0;
+  let falseHolds = 0; // expected "verified" but held as "draft"
+
+  // Unchecked cases count (no expectedTotal AND no expectedCustomer)
+  let uncheckedCases = 0;
+
   const byCategory: Record<string, { total: number; ungated_errors: number; zaro_errors: number; held_as_draft: number }> = {};
 
   for (const tc of dataset) {
@@ -276,18 +285,61 @@ export function runBenchmark() {
       heldAsDraftCount++;
       cat.held_as_draft++;
     }
+    // Check item correctness on verified entries
+    const invalidItemWords = new Set([
+      "rupaye", "rupay", "rupya", "rupee", "rupees", "rs", "re", "ruppe",
+      "aaj", "kal", "parson", "subah", "shaam", "raat", "dopahar",
+      "liya", "diya", "de", "do", "dena", "lena", "aaya", "gaya",
+      "unknown item"
+    ]);
+
+    let hasInvalidItem = false;
+    if (entry.status === "verified") {
+      for (const it of entry.items) {
+        const nameLower = it.name.trim().toLowerCase();
+        if (invalidItemWords.has(nameLower) || /^\d+$/.test(nameLower)) {
+          hasInvalidItem = true;
+          break;
+        }
+      }
+    }
+
     const zaroError =
       entry.status === "verified" &&
       (tc.expectedStatus === "draft" ||
         (tc.expectedCustomer !== undefined && entry.customer.value !== tc.expectedCustomer) ||
         (tc.expectedTotal !== undefined && entry.total.value !== tc.expectedTotal) ||
         (tc.expectedKind !== undefined && entry.kind !== tc.expectedKind) ||
-        (tc.expectedPaymentType !== undefined && entry.payment_type.value !== tc.expectedPaymentType));
+        (tc.expectedPaymentType !== undefined && entry.payment_type.value !== tc.expectedPaymentType) ||
+        hasInvalidItem);
     if (zaroError) {
       zaroSilentErrors++;
       cat.zaro_errors++;
     }
+    if (tc.expectedTotal === undefined && tc.expectedCustomer === undefined) {
+      uncheckedCases++;
+    }
+
+    if (entry.status === "verified") {
+      if (zaroError) {
+        verifiedWrong++;
+      } else {
+        verifiedCorrect++;
+      }
+    } else if (entry.status === "draft") {
+      if (tc.expectedStatus === "verified") {
+        falseHolds++;
+      } else {
+        heldCorrect++;
+      }
+    }
   }
+
+  const expectedVerifiedTotal = verifiedCorrect + verifiedWrong + falseHolds;
+  const falseHoldRatePct =
+    expectedVerifiedTotal > 0
+      ? Math.round((falseHolds / expectedVerifiedTotal) * 1000) / 10
+      : 0;
 
   const heldAsDraftRatePct = Math.round((heldAsDraftCount / dataset.length) * 1000) / 10;
   const summary = {
@@ -296,6 +348,14 @@ export function runBenchmark() {
     zaro_silent_errors: zaroSilentErrors,
     held_as_draft_count: heldAsDraftCount,
     held_as_draft_rate_pct: heldAsDraftRatePct,
+    confusion_matrix: {
+      verified_correct: verifiedCorrect,
+      verified_wrong: verifiedWrong,
+      held_correct: heldCorrect,
+      false_holds: falseHolds,
+    },
+    false_hold_rate_pct: falseHoldRatePct,
+    unchecked_cases: uncheckedCases,
     by_category: byCategory,
   };
 
@@ -306,6 +366,13 @@ export function runBenchmark() {
   console.log(`Ungated silent errors: ${ungatedSilentErrors}`);
   console.log(`Zaro silent errors (target: 0): ${zaroSilentErrors}`);
   console.log(`Held-as-draft rate (%): ${heldAsDraftRatePct}% (${heldAsDraftCount}/${dataset.length})`);
+  console.log(`\n--- Confusion Matrix (Expected vs Actual) ---`);
+  console.log(`Verified Correct: ${verifiedCorrect}`);
+  console.log(`Verified Wrong: ${verifiedWrong}`);
+  console.log(`Held Correct: ${heldCorrect}`);
+  console.log(`False Holds (held but expected verified): ${falseHolds}`);
+  console.log(`False-hold rate (%): ${falseHoldRatePct}% (${falseHolds}/${expectedVerifiedTotal})`);
+  console.log(`Unchecked cases (no expectedTotal & no expectedCustomer): ${uncheckedCases}`);
 
   return summary;
 }

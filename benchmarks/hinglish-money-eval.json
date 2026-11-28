@@ -4,6 +4,14 @@
   "zaro_silent_errors": 0,
   "held_as_draft_count": 45,
   "held_as_draft_rate_pct": 45,
+  "confusion_matrix": {
+    "verified_correct": 55,
+    "verified_wrong": 0,
+    "held_correct": 45,
+    "false_holds": 0
+  },
+  "false_hold_rate_pct": 0,
+  "unchecked_cases": 45,
   "by_category": {
     "clean_sale": {
       "total": 30,

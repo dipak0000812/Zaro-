@@ -113,6 +113,7 @@ interface Role {
   isRate?: boolean;
   unit?: { unit: Unit; factor: number };
   unitIdx?: number;
+  unrecognizedFollower?: boolean;
 }
 
 function isPerUnitRate(tokens: string[], span: NumberSpan): boolean {
@@ -131,6 +132,13 @@ function isPerUnitRate(tokens: string[], span: NumberSpan): boolean {
   return false;
 }
 
+const MONEY_WORD_SPELLINGS = new Set([
+  ...L.MONEY_WORDS,
+  "ruppe", "ruppee", "rupees", "rupee", "rupya", "rupye", "rupiya", "rupaye", "rupay", "rupaya", "rs", "inr",
+]);
+const TRANSACTION_VERBS = new Set(["liya", "liye", "lia", "le", "lo", "leta", "leti"]);
+const TIME_WORDS = new Set(["aaj", "kal", "parso", "subah", "shaam"]);
+
 function classify(tokens: string[], spans: NumberSpan[]): Role[] {
   return spans.map((span): Role => {
     if (isPerUnitRate(tokens, span)) return { span, kind: "money", isRate: true };
@@ -138,19 +146,26 @@ function classify(tokens: string[], spans: NumberSpan[]): Role[] {
     const nextC = nextTok === undefined ? undefined : canon(nextTok);
     const prevC = span.start > 0 ? canon(tokens[span.start - 1]) : undefined;
     if (nextC && L.UNITS.has(nextC)) return { span, kind: "qty", unit: L.UNITS.get(nextC)!, unitIdx: span.end };
-    if (prevC && (L.MONEY_WORDS.has(prevC) || L.TOTAL_MARKERS.has(prevC))) return { span, kind: "money" };
+    if (prevC && (L.MONEY_WORDS.has(prevC) || MONEY_WORD_SPELLINGS.has(prevC) || L.TOTAL_MARKERS.has(prevC))) return { span, kind: "money" };
     const moneyish =
       nextTok === undefined || nextTok === "," || nextTok === "…" ||
       (nextC !== undefined &&
-        [L.MONEY_WORDS, L.PAYMENT_WORDS, L.AUX_WORDS, L.PARTICLES, L.PAYMENT_VERBS, L.CONNECTORS].some((s) => s.has(nextC)));
+        [L.MONEY_WORDS, MONEY_WORD_SPELLINGS, L.PAYMENT_WORDS, L.AUX_WORDS, L.PARTICLES, L.PAYMENT_VERBS, TRANSACTION_VERBS, TIME_WORDS, L.CONNECTORS].some((s) => s.has(nextC)));
     if (moneyish) return { span, kind: "money" };
-    return { span, kind: "qty", unit: { unit: "pcs", factor: 1 } };
+
+    const isNextKnownItem = nextC !== undefined && (L.ITEMS.has(nextC) || L.isItemStart(tokens, span.end));
+    const isPrevKnownItem = prevC !== undefined && L.ITEMS.has(prevC);
+    if (isNextKnownItem || isPrevKnownItem) {
+      return { span, kind: "qty", unit: { unit: "pcs", factor: 1 } };
+    }
+
+    return { span, kind: "money", unrecognizedFollower: true };
   });
 }
 
 const isBoundary = (t: string) =>
   t === "," || t === "…" ||
-  [L.PARTICLES, L.CONNECTORS, L.PAYMENT_WORDS, L.PAYMENT_VERBS, L.MONEY_WORDS, L.TOTAL_MARKERS, L.AUX_WORDS, L.CUES].some((s) => s.has(canon(t)));
+  [L.PARTICLES, L.CONNECTORS, L.PAYMENT_WORDS, L.PAYMENT_VERBS, L.MONEY_WORDS, L.TOTAL_MARKERS, L.AUX_WORDS, L.CUES, MONEY_WORD_SPELLINGS, TRANSACTION_VERBS, TIME_WORDS].some((s) => s.has(canon(t)));
 
 const titleCase = (s: string) => s.replace(/\b\w/g, (m) => m.toUpperCase());
 
@@ -175,8 +190,25 @@ function buildItems(tokens: string[], roles: Role[]): ItemDraft[] {
     if (!name && nameTokens.length > 1 && L.ITEMS.has(canon(nameTokens[0]))) {
       name = `${L.ITEMS.get(canon(nameTokens[0]))} ${nameTokens.slice(1).join(" ")}`;
     }
-    if (!name && nameTokens.length > 0) { name = titleCase(nameTokens.join(" ")); conf = 0.75; note = "item not in lexicon"; }
-    if (!name) { name = "Unknown item"; conf = 0.3; note = "no item name heard"; }
+    if (!name && r.span.start > 0) {
+      const prev = canon(tokens[r.span.start - 1]);
+      if (L.ITEMS.has(prev)) {
+        name = L.ITEMS.get(prev);
+        conf = 0.95;
+      }
+    }
+    if (!name && hasUnit && nameTokens.length > 0) {
+      name = titleCase(nameTokens.join(" "));
+      conf = 0.75;
+      note = "item not in lexicon";
+    }
+    if (!name) continue;
+
+    const lowerName = name.toLowerCase();
+    if (MONEY_WORD_SPELLINGS.has(lowerName) || TRANSACTION_VERBS.has(lowerName) || TIME_WORDS.has(lowerName)) {
+      continue;
+    }
+
     const u = r.unit ?? { unit: "pcs" as Unit, factor: 1 };
     items.push({
       name,
@@ -254,14 +286,17 @@ export function extractEntry(raw: string, ctx: ExtractContext): ZaroEntry {
   const items = buildItems(tokens, roles);
   const words = tokens.map(canon);
   const payVerb = words.some((w) => L.PAYMENT_VERBS.has(w));
-  const kind = items.length === 0 && (particle === canon("ne") || payVerb) ? "payment" : "sale";
+  const hasUdhaar = words.some((w) => L.UDHAAR_WORDS.has(w));
+  const hasLiya = words.some((w) => TRANSACTION_VERBS.has(w));
+  const kind = !hasUdhaar && !hasLiya && items.length === 0 && (particle === canon("ne") || payVerb) ? "payment" : "sale";
 
   // money
   const moneyRoles = roles.filter((r) => r.kind === "money");
   const hasRate = moneyRoles.some((r) => r.isRate);
   const nonRateMoney = moneyRoles.filter((r) => !r.isRate);
   const explicit = nonRateMoney.find((r) => r.span.start > 0 && L.TOTAL_MARKERS.has(canon(tokens[r.span.start - 1])));
-  const totalRole = explicit ?? (nonRateMoney.length === 1 && !hasRate ? nonRateMoney[0] : undefined);
+  const uniqueNonRate = Array.from(new Set(nonRateMoney.map((r) => r.span.value)));
+  const totalRole = explicit ?? (uniqueNonRate.length === 1 && !hasRate ? nonRateMoney[0] : undefined);
 
   let assignedMoney = 0;
   if (kind === "sale") {
@@ -279,17 +314,27 @@ export function extractEntry(raw: string, ctx: ExtractContext): ZaroEntry {
   let totalConf = 0;
   let totalNote: string | undefined;
   if (totalRole && (kind === "sale" || nonRateMoney.length === 1)) {
-    totalValue = totalRole.span.value;
-    totalConf = totalRole.span.confidence;
-    const c = corrections.find((x) => x.applies_to === "amount" && x.to === totalValue);
-    if (c) { totalConf *= 0.95; totalNote = `self-corrected ${c.from} -> ${c.to}`; }
+    if (totalRole.span.value === 0) {
+      totalValue = null;
+      totalConf = 0;
+      totalNote = undefined;
+    } else if (totalRole.unrecognizedFollower) {
+      totalValue = null;
+      totalConf = 0;
+      totalNote = NOTE_UNCLEAR_TOTAL;
+    } else {
+      totalValue = totalRole.span.value;
+      totalConf = totalRole.span.confidence;
+      const c = corrections.find((x) => x.applies_to === "amount" && x.to === totalValue);
+      if (c) { totalConf *= 0.95; totalNote = `self-corrected ${c.from} -> ${c.to}`; }
+    }
   } else if (kind === "sale" && items.length > 0 && items.every((i) => i.amount !== null) && assignedMoney === nonRateMoney.length) {
     totalValue = round2(items.reduce((a, i) => a + (i.amount as number), 0));
     totalConf = 0.9;
     totalNote = "derived from spoken item prices";
   } else if (kind === "sale" && hasRate && !explicit) {
     totalNote = NOTE_PER_UNIT_RATE;
-  } else if (nonRateMoney.length > 1) {
+  } else if (uniqueNonRate.length > 1) {
     totalNote = NOTE_UNCLEAR_TOTAL;
   }
 
