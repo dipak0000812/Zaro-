@@ -11,12 +11,16 @@ The deterministic parser covers the full demo; the parser runs offline; the mic 
 An optional LLM (Groq or Gemini) can be added for free-form speech that the parser does not reach.
 
 ## Known limits
+- **Languages: Hindi, English and Hinglish; speech recognition is fixed to hi-IN; other languages are not supported yet.**
 - **Mic requires Chrome or Edge** — voice input uses the browser Web Speech API, which is not available in Firefox or Safari; audio goes to the browser's speech service.
 - **Node 22+ needed for local `npm test`** (Docker builds on Node 20 and does not run tests).
 - **LLM keys are optional** — without `GROQ_API_KEY` or `GEMINI_API_KEY` the app runs entirely on the deterministic parser; the full demo flow works without any key.
 - **WhatsApp receipt links need a deployed HTTPS origin** (not localhost on mobile).
 - **Demo data is fictional** — all customer names, balances and transactions shown in the sample chips are made-up test fixtures, not real shopkeeper records; demo phone numbers are placeholders.
 - **Ledger is stored in browser localStorage**.
+
+## Benchmark
+For silent-error benchmarks and numbers, see [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ## Run with Docker (recommended for judging)
 ```bash
@@ -25,12 +29,12 @@ docker compose up --build
 ```
 - Voice input needs Chrome or Edge (Web Speech API) and microphone permission; `localhost` counts as a secure context. Without a mic, tap the sample chips or use "Type instead".
 - Optional: copy `.env.example` to `.env` and set `GROQ_API_KEY` and/or `GEMINI_API_KEY` to let an LLM help with free-form speech. Without keys the app shows its full flow using the deterministic parser.
-- Tests: `npm ci && npm test` (193 tests), typecheck: `npm run typecheck`.
+- Tests: `npm ci && npm test` (see npm test), typecheck: `npm run typecheck`.
 
 ## Run
 ```bash
 npm install
-npm test            # 193 tests
+npm test            # see npm test
 npm run dev         # http://localhost:3000
 npm run build && npm start
 ```
