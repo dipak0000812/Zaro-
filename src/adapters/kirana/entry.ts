@@ -35,6 +35,8 @@ export function finalizeEntry(
           ? "customer_ambiguous"
           : "customer_unknown",
     );
+  } else if (customer.note?.startsWith("fuzzy")) {
+    reasons.push("customer_fuzzy");
   }
   if (total.value === null || total.value === 0) {
     reasons.push(
@@ -118,6 +120,7 @@ export const SOFT_REASONS: ReadonlySet<ReviewReason> = new Set<ReviewReason>([
   "amount_unusually_large",
   "payment_exceeds_balance",
   "credit_limit_or_overdue",
+  "customer_fuzzy",
 ]);
 
 /** Maker-checker: a draft with an unresolved HARD review reason can never be confirmed, however it is asked. */

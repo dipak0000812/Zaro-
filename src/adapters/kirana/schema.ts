@@ -12,6 +12,7 @@ export const PaymentTypeSchema = z.enum(["udhaar", "cash", "upi", "unspecified"]
 export const ReviewReasonSchema = z.enum([
   "customer_unknown",
   "customer_ambiguous",
+  "customer_fuzzy",
   "multi_customer",
   "total_missing",
   "total_unclear",

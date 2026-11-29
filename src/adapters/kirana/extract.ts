@@ -32,14 +32,20 @@ export interface CustomerMatch {
   id: string | null;
   confidence: number;
   candidates: { id: string; name: string; score: number }[];
+  exact?: boolean;
 }
+
+const aliasTokens = (a: string) => tokenize(normalizeTranscript(a)).map(canon);
 
 /** Token-set fuzzy match of the spoken name phrase against each customer's aliases. Never guesses between near-ties. */
 export function matchCustomer(phrase: string[], customers: Customer[]): CustomerMatch {
   const P = phrase.map(canon).filter(Boolean);
-  if (P.length === 0) return { id: null, confidence: 0.2, candidates: [] };
+  if (P.length === 0) return { id: null, confidence: 0.2, candidates: [], exact: false };
   const ranked = customers
-    .map((c) => ({ c, score: Math.max(...c.aliases.map((a) => dice(P, tokenize(a).map(canon)))) }))
+    .map((c) => {
+      const al = c.aliases.map(aliasTokens);
+      return { c, score: Math.max(...al.map((x) => dice(P, x))), exact: al.some((x) => dice(P, x, 1) >= 0.999) };
+    })
     .sort((a, b) => b.score - a.score);
   const candidates = ranked
     .filter((r) => r.score >= 0.5)
@@ -47,9 +53,10 @@ export function matchCustomer(phrase: string[], customers: Customer[]): Customer
     .map((r) => ({ id: r.c.id, name: r.c.name, score: round2(r.score) }));
   const top = ranked[0];
   const second = ranked[1];
-  if (!top || top.score < 0.6) return { id: null, confidence: 0.2, candidates };
-  if (second && top.score - second.score < 0.2) return { id: null, confidence: 0.5, candidates };
-  return { id: top.c.id, confidence: 0.5 + 0.47 * top.score, candidates };
+  if (!top || top.score < 0.6) return { id: null, confidence: 0.2, candidates, exact: false };
+  if (second && top.score - second.score < 0.2) return { id: null, confidence: 0.5, candidates, exact: false };
+  const raw = 0.5 + 0.47 * top.score;
+  return { id: top.c.id, confidence: top.exact ? raw : Math.min(0.8, raw), candidates, exact: top.exact };
 }
 
 /** Detects when a single sentence mentions two or more distinct customers via their aliases. */
@@ -276,7 +283,13 @@ export function extractEntry(raw: string, ctx: ExtractContext): ZaroEntry {
   const multi = detectMultipleCustomers(tokens, ctx.customers);
   const match = multi.multi
     ? { id: null, confidence: 0.4, candidates: multi.candidates, note: NOTE_MULTI_CUSTOMER }
-    : { ...matchCustomer(phrase, ctx.customers), note: undefined };
+    : (() => {
+        const m = matchCustomer(phrase, ctx.customers);
+        return {
+          ...m,
+          note: m.id && !m.exact ? `fuzzy match: heard "${phrase.join(" ")}"` : undefined,
+        };
+      })();
   log("match", multi.multi ? "multiple customers mentioned" : match.id ? `customer matched: ${match.id}` : "customer not resolved", {
     phrase,
     candidates: match.candidates,

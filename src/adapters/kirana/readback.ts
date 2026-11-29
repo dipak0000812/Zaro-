@@ -18,6 +18,7 @@ export function buildReadback(entry: ZaroEntry, customers: Customer[]): string {
     const names = entry.customer_candidates.slice(0, 2).map((c) => clean(c.name));
     return `${names.join(" ya ")}?`;
   }
+  if (first === "customer_fuzzy") return `${name}? Sahi hai?`;
   if (first === "multi_customer") {
     const names = entry.customer_candidates.slice(0, 2).map((c) => clean(c.name));
     return `${names.join(" ya ")}? Ek baar mein ek grahak boliye.`;

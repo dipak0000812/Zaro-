@@ -7,14 +7,14 @@ export function createDemoLedger(): LedgerState {
     reminder: { scheduled: balance > 0 },
   });
   const customers = [
-    mk("c_sharma", "Sharma Ji (Corner Wale)", ["sharma ji", "sharmaji", "sharma ji corner", "corner wale", "sharma ji corner wale"], "910000000001", 320, 12, 1000),
-    mk("c_sharma_med", "Sharma Medical", ["sharma medical", "medical wale", "sharma chemist"], "910000000002", 0, 0, 1000),
-    mk("c_ramesh", "Ramesh Bhai", ["ramesh bhai", "ramesh", "ramesh bhaiya"], "910000000003", 100, 5, 1000),
-    mk("c_sunita", "Sunita Didi", ["sunita didi", "sunita", "sunita ben"], "910000000004", 540, 14, 1000),
-    mk("c_mohan", "Mohan Chacha", ["mohan chacha", "mohan", "chacha"], "910000000005", 0, 0, 1000),
-    mk("c_fatima", "Fatima Aunty", ["fatima aunty", "fatima", "fatima baji"], "910000000006", 215, 45, 1000),
-    mk("c_gurpreet", "Gurpreet Paaji", ["gurpreet paaji", "gurpreet", "gurpreet ji"], "910000000007", 0, 0, 1000),
-    mk("c_lakshmi", "Lakshmi Amma", ["lakshmi amma", "lakshmi", "laxmi amma"], "910000000008", 80, 10, 1000),
+    mk("c_sharma", "Sharma Ji (Corner Wale)", ["sharma ji", "sharmaji", "sharma ji corner", "corner wale", "sharma ji corner wale", "शर्मा जी", "शर्मा जी कॉर्नर वाले", "कॉर्नर वाले"], "910000000001", 320, 12, 1000),
+    mk("c_sharma_med", "Sharma Medical", ["sharma medical", "medical wale", "sharma chemist", "शर्मा मेडिकल"], "910000000002", 0, 0, 1000),
+    mk("c_ramesh", "Ramesh Bhai", ["ramesh bhai", "ramesh", "ramesh bhaiya", "रमेश भाई", "रमेश"], "910000000003", 100, 5, 1000),
+    mk("c_sunita", "Sunita Didi", ["sunita didi", "sunita", "sunita ben", "सुनीता दीदी", "सुनीता"], "910000000004", 540, 14, 1000),
+    mk("c_mohan", "Mohan Chacha", ["mohan chacha", "mohan", "chacha", "मोहन चाचा", "मोहन"], "910000000005", 0, 0, 1000),
+    mk("c_fatima", "Fatima Aunty", ["fatima aunty", "fatima", "fatima baji", "फातिमा आंटी", "फातिमा"], "910000000006", 215, 45, 1000),
+    mk("c_gurpreet", "Gurpreet Paaji", ["gurpreet paaji", "gurpreet", "gurpreet ji", "गुरप्रीत पाजी", "गुरप्रीत"], "910000000007", 0, 0, 1000),
+    mk("c_lakshmi", "Lakshmi Amma", ["lakshmi amma", "lakshmi", "laxmi amma", "लक्ष्मी अम्मा", "लक्ष्मी"], "910000000008", 80, 10, 1000),
   ];
   return {
     merchant: { id: "gupta_kirana", name: "Gupta Kirana", upi_vpa: "guptakirana@upi" },

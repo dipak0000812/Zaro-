@@ -13,6 +13,7 @@ const pct = (c: number) => `${Math.round(c * 100)}%`;
 const REASON_TEXT: Record<ReviewReason, string> = {
   customer_unknown: "Customer not found",
   customer_ambiguous: "Which customer?",
+  customer_fuzzy: "Name is close, not exact. Please check it",
   multi_customer: "Two customers in one sentence",
   total_missing: "Total not heard",
   total_unclear: "Several amounts, which is the total?",
