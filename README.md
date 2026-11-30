@@ -1,134 +1,137 @@
-# Zaro (`ज़ारो`) — Voice-First Khata & Dispute-Proof Billing for Indian Counters
+# Zaro
 
-> **Track:** Small Business / Livelihoods  
-> **Links:** [Live Demo (Coming Soon)](#) · [YouTube Demo (Coming Soon)](#) · [Pitch Deck (Coming Soon)](#) · [Architecture Spec](docs/ARCHITECTURE.md) · [R&D Findings](docs/RESEARCH_AND_DEVELOPMENT.md) · [Benchmark Report](docs/BENCHMARK.md)
+Say a sale out loud at the counter and Zaro writes it into the khata as an itemised udhaar entry. When it isn't sure who the customer is or what the total was, it holds the entry for one tap instead of guessing.
 
----
+Built for **India Runs on Voice** (Scaler x Wispr Flow), Small Business / Livelihoods track.
 
-### The Problem: Why Kirana Billing Stays on Paper Scraps
+[Live demo](https://zaro-te2m.vercel.app/) · [Demo video](https://youtu.be/X6ZFceWXRMU) · [Pitch deck](https://drive.google.com/file/d/1MQ3fZMOJuALusNm6XD4ToR-pZUArDfnA/view?usp=sharing) · [Architecture](docs/ARCHITECTURE.md) · [R&D notes](docs/RESEARCH_AND_DEVELOPMENT.md) · [Benchmark](docs/BENCHMARK.md)
 
-In an Indian kirana store, the counter is chaos. A shopkeeper balances weighing scales, scoops grains, and hands out goods while a queue builds. 
-
-- **Manual billing apps fail** because typing names, quantities, and prices on a smartphone takes 35–45 seconds per customer—the queue won't wait.
-- **Paper khata scraps fail** because scribbling *"Sharma Ji 165"* lacks itemisation. Month-end reconciliations trigger disputes (*"Maine itna kab liya?"*), and sending payment reminders to customers who already paid destroys neighborhood trust.
-
-**Zaro** turns spoken Hindi, English, and Hinglish into an audited, itemised ledger entry or an amber **Voice Draft** in **under 5 milliseconds**, completely offline with zero API keys required.
+*khata = the shop's credit ledger. udhaar = a sale on credit, paid later.*
 
 ---
 
-### Operational Contrast Matrix
+## Try it in two minutes
 
-| Dimension | Manual Smartphone Khata Apps | Paper Khata / Diary Scraps | **Zaro Voice OS** |
-|---|---|---|---|
-| **Entry Latency** | 35–45 seconds (multi-screen tap & type) | 5–10 seconds (scribble on pad) | **<5 ms deterministic voice parse** |
-| **Physical Friction** | Both hands occupied, eyes locked to glass | One hand occupied, pad gets lost/soiled | **100% hands-free voice input** |
-| **Itemisation Proof** | High friction to add line items | Lump-sum total only (no itemisation) | **Automatic itemisation** (e.g. 2 kg chawal + 250 g chini) |
-| **Mid-Sentence Fixes** | Manual backspacing and field re-editing | Scribble-outs, unreadable corrections | **Deterministic correction grammar** (*"145... nahi 165"*) |
-| **Ambiguity Protection** | Silent auto-selection or tedious pickers | Ambiguous names written identically | **Confidence-gated Voice Drafts** (<0.85 held for voice/tap confirmation) |
-| **Phonetic Near-Misses** | Silent mis-bookings to nearest name | Frequent misattribution across customers | **Fuzzy cap holding** (*"Rajesh"* held as draft: *"Ramesh Bhai? Sahi hai?"*) |
-| **Dispute Resolution** | App screenshot or text summary | Hand-written ledger shown in argument | **Instant WhatsApp receipt link** with itemised breakdown |
-| **Payment Reminders** | Manual follow-ups, awkward reminders | Awkward verbal confrontations | **Auto-cancelled reminder kill-switch** on verified payment |
-| **Connectivity Need** | Cloud sync required for parsing | Offline | **Parser runs 100% offline;** mic needs standard browser speech |
+Fastest: open the [live demo](https://zaro-te2m.vercel.app/). It runs in the browser with fictional shop data, and the sample chips work without a mic.
 
----
+To run it locally:
 
-### 8-Intent Counter Voice OS Matrix
-
-Zaro's deterministic parser handles the exact operational cadences of Indian kirana counters:
-
-| # | Counter Intent / Pattern | Real Spoken Utterance | Deterministic Behavior & Safety Gate | Verification Status |
-|---|---|---|---|---|
-| **1** | **Clean Udhaar Sale** | *"Sharma ji corner wale ko do kilo chawal, ek pao chini, 165 udhaar"* | Extracted customer `c_sharma`, 2 kg rice, 250 g sugar, total ₹165. | **Verified** (auto-committed) |
-| **2** | **Mid-Sentence Correction** | *"Sunita didi ko aadha kilo dal, ek litre tel, 145... nahi 165 udhaar"* | Recognises *"nahi"* retraction; commits ₹165 without double-counting ₹145. | **Verified** (auto-committed) |
-| **3** | **Ambiguous Customer Hold** | *"Sharma ko teen kilo atta, sau rupaye udhaar"* | Detects 2 matching Sharmas (`Sharma Ji` vs `Sharma Medical`). Held as Voice Draft. | **Amber Draft** (`customer_ambiguous`) |
-| **4** | **Phonetic Near-Miss Guard** | *"Rajesh ko do sau udhaar"* | Near-miss match to seeded *Ramesh Bhai* is capped below 0.85 threshold. | **Amber Draft** (`customer_fuzzy`) |
-| **5** | **Per-Unit Rate Guard** | *"Sunita didi ko 50 rupaye kilo chawal udhaar"* | Unit price (`50/kg`) without quantity is held; never booked as total ₹50. | **Amber Draft** (`total_unclear`) |
-| **6** | **Missing Amount Hold** | *"Mohan chacha ko ek kilo chini aur ek packet maggi udhaar"* | Unpriced item list held safely; prompts shopkeeper for the total amount. | **Amber Draft** (`total_missing`) |
-| **7** | **Payment & Reminder Kill-Switch** | *"Ramesh bhai ne sau rupaye diye"* | Balance debited ₹100; pending payment reminder automatically cancelled with `paid`. | **Verified** (auto-committed) |
-| **8** | **Voice Draft Disambiguation** | *Tap customer name or speak "Sharma Ji"* | Single-field patch resolves doubt and promotes draft to verified ledger entry. | **Promoted to Verified** |
-
----
-
-### Verified Engineering & Benchmark Proof
-
-Zaro enforces safety through mathematical confidence gates rather than probabilistic LLM hallucinations. All metrics are reproduced via continuous test suites:
-
-- **Unit & System Tests:** **220 / 220 tests passing** across 14 test suites (`npm test`).
-- **Type Safety:** **0 errors** on strict TypeScript compiler check (`npm run typecheck`).
-- **Adversarial Benchmark (`npm run bench`):**
-  - **146 labelled counter-utterances** testing 11 ambiguity categories.
-  - **0 silent errors** on Zaro (71 correct, 75 held safely as Voice Drafts).
-  - *Naive baseline made 33 silent errors* under identical inputs.
-- **Hinglish Regression Suite (`benchmarks/run-eval.ts`):**
-  - **100 adversarial Hinglish counter-utterances**.
-  - **0 silent errors**, **0 false holds** (0% false-hold rate across 55 expected-verified cases).
-- **In-Browser Deterministic Latency:** **<5 ms** median parse latency from speech-to-text string to structured entry card.
-
----
-
-### Architecture at a Glance
-
-```
-  [ Spoken Audio ] -> Browser Web Speech API (hi-IN)
-                             │
-                             ▼
-  [ Raw Transcript ] -> Indic / Hinglish Canonical Normalizer (src/core/canon.ts)
-                             │
-                             ▼
-  [ Token Spans ] ----> Number & Unit Grammar + Retraction Rewriter (src/core/numbers.ts)
-                             │
-                             ▼
-  [ Candidate Extraction ] -> Kirana Domain Extractor (src/adapters/kirana/extract.ts)
-                                  ├── Customer Alias & Phonetic Matcher
-                                  └── Lexicon & Item Span Extractor
-                             │
-                             ▼
-  [ Confidence Gating ] ----> Confidence Evaluator (min_confidence >= 0.85)
-                             ├── [ >= 0.85 ]  ──> Auto-Commit Verified Entry
-                             └── [ < 0.85 ]   ──> Hold as Amber Voice Draft
-```
-
-*For complete dataflow diagrams and decoupling specs, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).*
-
----
-
-### Quickstart
-
-#### Option A: Docker (Zero Configuration — Recommended for Judging)
 ```bash
-# Clone and enter the repository
-git clone <repo-url>
-cd zaro
-
-# Build and start container (no .env or external API keys needed)
+git clone <repo-url> && cd zaro
 docker compose up --build
-
-# Open in Chrome or Edge:
-# http://localhost:3000
 ```
 
-#### Option B: Local Node.js
-```bash
-# Requirements: Node.js 22+ (for local test runner)
-npm ci
-npm test              # Runs all 220 tests across 14 test files
-npm run bench         # Runs 146-case silent-error benchmark
-npm run typecheck     # Runs strict TypeScript check
-npm run dev           # Starts development server at http://localhost:3000
-```
+Open http://localhost:3000 in Chrome or Edge. No `.env`, no API keys.
+
+Tap the mic (or the matching sample chip) and say these four, in order:
+
+1. *"Sharma ji corner wale ko do kilo chawal, ek pao chini, 165 udhaar"*
+   Goes straight into the ledger: 2 kg rice, 250 g sugar, total 165.
+2. *"Sunita didi ko aadha kilo dal, ek litre tel, 145... nahi 165 udhaar"*
+   Books 165. The 145 is treated as a retraction and dropped.
+3. *"Sharma ko teen kilo atta, sau rupaye udhaar"*
+   Held in amber. There are two Sharmas (Sharma Ji, Sharma Medical). Tap the right one and it commits.
+4. *"Ramesh bhai ne sau rupaye diye"*
+   His balance drops by 100 and his pending payment reminder is cancelled.
+
+Safari and Firefox don't support the browser speech API. Use the sample chips or the "Type instead" box there.
 
 ---
 
-### API Reference
+## The problem
 
-#### `POST /api/parse`
-Parses free-form speech transcripts against the merchant's customer ledger.
+A kirana counter has a queue, a weighing scale and both hands busy. Typing a customer, three items and an amount into a phone app doesn't fit into that, so the khata stays on paper.
 
-**Request:**
+Paper has its own failure. An entry like "Sharma Ji 165" has no items on it, so at month end the customer says *"maine itna kab liya?"* and there is nothing to show him. And a reminder sent to someone who already paid damages the relationship with a neighbour the shopkeeper sees every day.
+
+Zaro goes after both: entry that costs the time it takes to say the sentence, and a record that holds up when someone disputes it.
+
+## What it does
+
+- Takes Hindi, English, Hinglish or Devanagari speech and extracts customer, items with quantity and unit, total and payment type.
+- Handles corrections said out loud ("145... nahi 165").
+- Refuses to guess. Ambiguous customer, near-miss name, per-kg rate with no quantity, or no amount at all: the entry is held as a Voice Draft with the reason attached.
+- Sends the customer a WhatsApp link to an itemised receipt with a UPI pay link.
+- Cancels a pending reminder the moment a payment is recorded.
+
+## How the safety gate works
+
+The worst thing a ledger can do is write a wrong entry that looks right. So every field the parser extracts carries a confidence score, and an entry is committed only if its lowest score is **0.85 or higher**. Below that it appears amber as a Voice Draft, tagged with why (`customer_ambiguous`, `customer_fuzzy`, `total_unclear`, `total_missing`), and one tap or one spoken name resolves it.
+
+The parser is deterministic rules, with no model in the loop by default. Same transcript, same result, and every step is written to the entry's audit trail.
+
+```
+  Spoken audio -> Browser Web Speech API (hi-IN)
+                        |
+                        v
+  Raw transcript -> Hindi/Hinglish normaliser          (src/core/canon.ts)
+                        |
+                        v
+  Token spans -> Number and unit grammar,
+                 retraction rewriter                    (src/core/numbers.ts)
+                        |
+                        v
+  Candidates -> Kirana extractor                        (src/adapters/kirana/extract.ts)
+                 - customer alias and phonetic matcher
+                 - item and lexicon spans
+                        |
+                        v
+  Confidence gate (min score >= 0.85)
+                 |-- pass -> verified entry, committed
+                 |-- fail -> amber Voice Draft, waits for the shopkeeper
+```
+
+The parser takes a plain transcript string, so the speech layer can be swapped for any other recognizer without touching it. Full data flow is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## What the parser handles
+
+| # | Spoken | What Zaro does | Outcome |
+|---|---|---|---|
+| 1 | *Sharma ji corner wale ko do kilo chawal, ek pao chini, 165 udhaar* | Customer `c_sharma`, 2 kg rice, 250 g sugar, total 165 | Verified |
+| 2 | *Sunita didi ko aadha kilo dal, ek litre tel, 145... nahi 165 udhaar* | Reads "nahi" as a retraction, commits 165, never counts 145 | Verified |
+| 3 | *Sharma ko teen kilo atta, sau rupaye udhaar* | Two customers match (Sharma Ji, Sharma Medical) | Draft: `customer_ambiguous` |
+| 4 | *Rajesh ko do sau udhaar* | "Rajesh" is close to the saved *Ramesh Bhai*, so the match is capped under 0.85 | Draft: `customer_fuzzy` |
+| 5 | *Sunita didi ko 50 rupaye kilo chawal udhaar* | 50 is a rate per kg with no quantity, so it is never booked as a 50 rupee total | Draft: `total_unclear` |
+| 6 | *Mohan chacha ko ek kilo chini aur ek packet maggi udhaar* | Items but no price, so it asks for the total | Draft: `total_missing` |
+| 7 | *Ramesh bhai ne sau rupaye diye* | Balance down by 100, pending reminder cancelled as `paid` | Verified |
+| 8 | Tap a customer name, or say "Sharma Ji" | Patches the one doubtful field and promotes the draft | Verified |
+
+## Evidence
+
+Run everything yourself:
+
+```bash
+npm ci
+npm test            # 220 tests, 14 suites
+npm run typecheck   # strict TypeScript, 0 errors
+npm run bench       # 146-utterance adversarial benchmark
+npx tsx benchmarks/run-eval.ts   # 100-utterance Hinglish regression
+```
+
+Two terms used below. A **silent error** is an entry committed as verified that is actually wrong. A **false hold** is an entry held as a draft that should have been committed.
+
+| Check | Result |
+|---|---|
+| Unit and system tests | 220 / 220 passing |
+| Type check | 0 errors |
+| Adversarial benchmark: 146 utterances across 11 ambiguity categories | 0 silent errors. 71 committed correctly, 75 held. A naive baseline made 33 silent errors on the same inputs |
+| Hinglish regression: 100 utterances | 0 silent errors, 0 false holds across the 55 that should verify |
+| Parse latency in the browser | under 5 ms median, transcript to entry card |
+
+What these numbers do not show:
+
+- Both benchmarks run on text transcripts. Speech recognition errors are not part of them.
+- The adversarial set is built to be hard, so 75 of 146 held is not how often an ordinary sentence gets held.
+- The 5 ms is the parse step only. Saying the sentence and Chrome's recognition take longer. The gain is that nothing has to be typed.
+- The numbers have not been checked against audio recorded at a working counter yet.
+
+How the baseline is defined and how the cases were labelled is in [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
+## API
+
+`POST /api/parse` takes a transcript and the merchant's customer list.
+
 ```json
-POST /api/parse
-Content-Type: application/json
-
 {
   "transcript": "Sharma ji corner wale ko do kilo chawal, ek pao chini, 165 udhaar",
   "merchantId": "gupta_kirana",
@@ -145,15 +148,14 @@ Content-Type: application/json
 }
 ```
 
-**Response (`200 OK`):**
+Response, trimmed:
+
 ```json
 {
   "entry": {
     "id": "ze_mx3ckohh_0",
-    "merchant_id": "gupta_kirana",
     "status": "verified",
     "kind": "sale",
-    "raw_transcript": "Sharma ji corner wale ko do kilo chawal, ek pao chini, 165 udhaar",
     "customer": { "value": "c_sharma", "confidence_score": 0.97, "needs_review": false },
     "items": [
       { "name": "chawal", "qty": 2, "unit": "kg", "amount": null },
@@ -172,13 +174,21 @@ Content-Type: application/json
 }
 ```
 
+## Known limits
+
+1. **Speech input is Chrome and Edge only.** It uses `webkitSpeechRecognition` fixed to `hi-IN`. Elsewhere, use the sample chips or "Type instead".
+2. **The parser is offline, the microphone is not.** Parsing, the ledger reducer, the gate and the audit log run inside the client bundle with no network. Chrome's speech-to-text needs an internet connection.
+3. **LLM fallback is optional and off by default.** Setting `GROQ_API_KEY` or `GEMINI_API_KEY` in `.env.local` adds a second pass for irregular phrasing. Anything it extracts is still checked against the numbers in the transcript.
+4. **WhatsApp receipts only work from a deployed origin.** Links point to `<origin>/pay?id=...`, which a customer's phone cannot reach on `localhost`. Use the live demo for the hand-off.
+5. **Demo data is fixtures.** Customer names, the `91000000000X` phone numbers and the balances are seeded for the demo, not real shopkeeper data.
+6. **The ledger lives in browser `localStorage`.** It is per device, with no sync.
+
+## What's next
+
+- Test against audio recorded at real counters and publish the miss rate, so the benchmark covers recognition errors too.
+- Replace `localStorage` with a synced store so one ledger works across the shopkeeper's devices.
+- Move the speech layer off the Chrome-only API.
+
 ---
 
-### Known Limits & Tradeoffs
-
-1. **Browser Speech API Requirement:** Voice recognition relies on the browser's native `webkitSpeechRecognition` (fixed to `hi-IN`). It is fully supported on **Chrome and Edge** on Android, Windows, and macOS. On Safari or Firefox, use the 1-tap sample chips or the built-in **"Type instead"** input.
-2. **Offline Parser vs. Microphone Speech:** The deterministic parser, ledger reducer, confidence gate, and audit logging run 100% offline inside the client bundle. Speech-to-text requires device internet as dictated by Google Chrome's Web Speech engine.
-3. **Optional LLM Keys:** Zero external keys are needed for the app or demo. Setting `GROQ_API_KEY` or `GEMINI_API_KEY` in `.env.local` enables secondary fallback for irregular phrasing; however, all LLM extractions remain strictly grounded against the transcript numbers.
-4. **WhatsApp Receipt Link Resolution:** WhatsApp links resolve to `<origin>/pay?id=...`. On `localhost`, desktop mobile hand-off cannot reach the container; a deployed HTTPS origin (e.g., Vercel) is required for live customer device testing.
-5. **Demo Seed Data:** Customer names, fictional phone numbers (`91000000000X`), and ledger balances are pre-seeded test fixtures, not real shopkeeper data.
-6. **Local Persistence:** Ledger state is persisted directly in browser `localStorage`.
+Stack: Next.js 14, TypeScript, Docker.
