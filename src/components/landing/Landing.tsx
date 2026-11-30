@@ -50,34 +50,48 @@ export default function Landing() {
 
       <main id="top">
         <div className="lhero-bg">
-        <header className="lhero wrap">
-          <div className="lhero-copy">
-            <p className="eyebrow"><span className="eyebrow-dot" /> Voice khata for shops that never stop serving</p>
-            <h1 className="display">Don’t type your khata. <em>Just speak it.</em></h1>
-            <p className="lead">Say the sale the way you’d say it across the counter, in Hindi, English or both. Zaro writes it down item by item, double-checks every number, and gets the bill ready to send.</p>
-            <div className="cta-row">
-              <a className="btn btn-ink btn-lg" href="#demo">Try it live</a>
-              <a className="btn btn-line btn-lg" href="#how">How it works</a>
+          <div className="tech-grid" aria-hidden="true" />
+          <header className="lhero wrap">
+            <div className="lhero-copy">
+              <p className="eyebrow"><span className="eyebrow-dot" /> Voice khata for shops that never stop serving</p>
+              <h1 className="display">Don’t type your khata. <em className="shimmer-text">Just speak it.</em></h1>
+              <p className="lead">Say the sale the way you’d say it across the counter, in Hindi, English or both. Zaro writes it down item by item, double-checks every number, and gets the bill ready to send.</p>
+              <div className="cta-row">
+                <a className="btn btn-ink btn-lg" href="#demo">
+                  Try it live
+                  <svg className="cta-btn-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                  </svg>
+                </a>
+                <a className="btn btn-glass btn-lg" href="#how">
+                  <svg className="cta-btn-play" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                  How it works
+                </a>
+              </div>
+              <p className="kbd-hint">
+                Press <kbd>⌘</kbd> + <kbd>K</kbd> or tap the mic to speak
+              </p>
+              <ul className="truths">
+                <li>Zero typing</li>
+                <li>Confidence-gated</li>
+                <li>Every entry audited</li>
+              </ul>
             </div>
-            <ul className="truths">
-              <li>Zero typing</li>
-              <li>Confidence-gated</li>
-              <li>Every entry audited</li>
-            </ul>
-          </div>
 
-          <Parallax className="lhero-stage">
-            <div className="blob blob-a" aria-hidden="true" />
-            <div className="blob blob-b" aria-hidden="true" />
-            <VoiceRibbon />
-            <HeroTransform />
-            <Floaty Art={StickerCoin} anim="b" depth={22} delay={0} pop={0.15} rot={-10} style={{ width: 92, top: "-3%", left: "-5%" }} />
-            <Floaty Art={StickerChaiPhoto} anim="c" depth={16} delay={-2} pop={0.3} rot={8} style={{ width: 92, top: "-7%", right: "5%" }} />
-            <Floaty Art={StickerChat} anim="a" depth={26} delay={-1} pop={0.45} rot={-6} style={{ width: 100, bottom: "9%", left: "-7%" }} />
-            <Floaty Art={StickerQR} anim="d" depth={12} delay={-3} pop={0.6} rot={10} className="stk-hide-sm" style={{ width: 78, top: "34%", right: "-6%" }} />
-            <Floaty Art={Shopkeeper} anim="c" depth={8} delay={-1.5} pop={0.75} rot={0} className="hero-char" style={{ width: 168, right: -14, bottom: -22 }} />
-          </Parallax>
-        </header>
+            <Parallax className="lhero-stage">
+              <div className="blob blob-a" aria-hidden="true" />
+              <div className="blob blob-b" aria-hidden="true" />
+              <VoiceRibbon />
+              <HeroTransform />
+              <Floaty Art={StickerCoin} anim="b" depth={22} delay={0} pop={0.15} rot={-10} style={{ width: 92, top: "-3%", left: "-5%" }} />
+              <Floaty Art={StickerChaiPhoto} anim="c" depth={16} delay={-2} pop={0.3} rot={8} style={{ width: 92, top: "-7%", right: "5%" }} />
+              <Floaty Art={StickerChat} anim="a" depth={26} delay={-1} pop={0.45} rot={-6} style={{ width: 100, bottom: "9%", left: "-7%" }} />
+              <Floaty Art={StickerQR} anim="d" depth={12} delay={-3} pop={0.6} rot={10} className="stk-hide-sm" style={{ width: 78, top: "34%", right: "-6%" }} />
+              <Floaty Art={Shopkeeper} anim="c" depth={8} delay={-1.5} pop={0.75} rot={0} className="hero-char" style={{ width: 168, right: -14, bottom: -22 }} />
+            </Parallax>
+          </header>
         </div>
 
         <div className="marquee" aria-label="Phrases Zaro understands today">
@@ -90,16 +104,77 @@ export default function Landing() {
           </div>
         </div>
 
-        <Section className="problem">
-          <Reveal><p className="eyebrow">The problem</p><h2 className="h-sec">Rush hour doesn’t wait for typing.</h2>
-            <p className="sub">Khata apps made the notebook digital. They still ask a busy shopkeeper to unlock the phone, find the customer and type each line.</p></Reveal>
-          <div className="cards3">
-            <Reveal delay={0}><article className="pcard pc-peach" style={v({ "--tilt": "-1.2deg" })}><StickerQueue className="pc-art" /><h3>The queue won’t pause</h3><p>Hands full of goods, people waiting. Typing one line item takes longer than the sale itself.</p></article></Reveal>
-            <Reveal delay={90}><article className="pcard pc-lilac" style={v({ "--tilt": "0.9deg" })}><StickerNote className="pc-art" /><h3>Lump sums start fights</h3><p>No items, no proof. Month-end turns into “Maine itna kab liya?”</p></article></Reveal>
-            <Reveal delay={180}><article className="pcard pc-mint" style={v({ "--tilt": "-0.6deg" })}><StickerBell className="pc-art" /><h3>Reminders that chase paid customers</h3><p>A reminder after the customer already paid costs you their trust.</p></article></Reveal>
+        {/* Live Interactive Demo Showcase Frame */}
+        <Section id="demo" className="demo">
+          <Reveal>
+            <div className="showcase-header">
+              <p className="eyebrow"><span className="eyebrow-dot" /> Live interactive demo</p>
+              <h2 className="h-sec">Try it. No mic needed.</h2>
+              <p className="sub">Tap a sample, or speak. Everything below runs in your browser, with fictional data.</p>
+            </div>
+          </Reveal>
+          <div className="macbook-container">
+            <div className="macbook-bezel">
+              <div className="macbook-camera" aria-hidden="true" />
+              <div className="macbook-screen">
+                <div className="demo-frame"><ZaroApp embedded /></div>
+              </div>
+            </div>
           </div>
         </Section>
 
+        {/* The Challenge / Problem Section */}
+        <Section className="problem">
+          <div className="problem-container">
+            <Reveal>
+              <div className="problem-header">
+                <p className="eyebrow">The problem</p>
+                <h2 className="h-sec">Rush hour doesn’t wait for typing.</h2>
+                <p className="sub">Khata apps made the notebook digital. They still ask a busy shopkeeper to unlock the phone, find the customer and type each line.</p>
+              </div>
+            </Reveal>
+            <div className="cards3">
+              <Reveal delay={0}>
+                <article className="pcard pc-peach" style={v({ "--tilt": "-1.2deg" })}>
+                  <span className="pcard-num">01 / QUEUE</span>
+                  <StickerQueue className="pc-art" />
+                  <h3>The queue won’t pause</h3>
+                  <p>Hands full of goods, people waiting. Typing one line item takes longer than the sale itself.</p>
+                  <div className="pcard-stat-wrap">
+                    <div className="pcard-stat"><span className="pcard-stat-num">0</span><span className="pcard-stat-unit">typing</span></div>
+                    <div className="pcard-stat-label">Hands-free voice</div>
+                  </div>
+                </article>
+              </Reveal>
+              <Reveal delay={90}>
+                <article className="pcard pc-lilac" style={v({ "--tilt": "0.9deg" })}>
+                  <span className="pcard-num">02 / PROOF</span>
+                  <StickerNote className="pc-art" />
+                  <h3>Lump sums start fights</h3>
+                  <p>No items, no proof. Month-end turns into “Maine itna kab liya?”</p>
+                  <div className="pcard-stat-wrap">
+                    <div className="pcard-stat"><span className="pcard-stat-num">100%</span><span className="pcard-stat-unit">itemised</span></div>
+                    <div className="pcard-stat-label">Bills with quantities</div>
+                  </div>
+                </article>
+              </Reveal>
+              <Reveal delay={180}>
+                <article className="pcard pc-mint" style={v({ "--tilt": "-0.6deg" })}>
+                  <span className="pcard-num">03 / TRUST</span>
+                  <StickerBell className="pc-art" />
+                  <h3>Reminders that chase paid customers</h3>
+                  <p>A reminder after the customer already paid costs you their trust.</p>
+                  <div className="pcard-stat-wrap">
+                    <div className="pcard-stat"><span className="pcard-stat-num">0</span><span className="pcard-stat-unit">leakage</span></div>
+                    <div className="pcard-stat-label">Auto-cancelled on pay</div>
+                  </div>
+                </article>
+              </Reveal>
+            </div>
+          </div>
+        </Section>
+
+        {/* The Counter Section */}
         <Section id="counter" className="counter">
           <Reveal>
             <p className="eyebrow">The counter</p>
@@ -118,8 +193,13 @@ export default function Landing() {
           </Parallax>
         </Section>
 
+        {/* How It Works Section */}
         <Section id="how" className="how">
-          <Reveal><p className="eyebrow">How it works</p><h2 className="h-sec">Say it once. Zaro does the rest.</h2></Reveal>
+          <Reveal>
+            <p className="eyebrow eyebrow-light">How it works</p>
+            <h2 className="h-sec h-light">Say it once. Zaro does the rest.</h2>
+            <p className="sub sub-light">From spoken words to itemised verified bill in seconds, not minutes.</p>
+          </Reveal>
           <div className="steps">
             <Reveal><article className="step"><span className="step-n">1</span><StickerMic className="step-art" /><h3>Say it</h3><p>Tap the mic and talk. Hindi, English or both in one sentence. Devanagari or Roman, it doesn’t matter.</p></article></Reveal>
             <Reveal delay={80}>
@@ -137,6 +217,7 @@ export default function Landing() {
           </div>
         </Section>
 
+        {/* On Your Phone Section */}
         <Section id="hand" className="hand">
           <div className="hand-grid">
             <Parallax className="hand-visual">
@@ -162,15 +243,7 @@ export default function Landing() {
           </div>
         </Section>
 
-        <Section id="demo" className="demo">
-          <Reveal>
-            <p className="eyebrow">Live demo</p>
-            <h2 className="h-sec">Try it. No mic needed.</h2>
-            <p className="sub">Tap a sample, or speak. Everything below runs in your browser, with fictional data.</p>
-          </Reveal>
-          <div className="demo-frame"><ZaroApp embedded /></div>
-        </Section>
-
+        {/* Trust Section */}
         <Section id="trust" className="trust">
           <Reveal><p className="eyebrow eyebrow-light">Trust</p><h2 className="h-sec h-light">Built so a wrong number can’t slip in.</h2>
             <p className="sub sub-light">Money needs more than a good guess. Every entry goes through three checks before it touches the ledger.</p></Reveal>
@@ -182,6 +255,7 @@ export default function Landing() {
           <Reveal delay={120}><p className="trust-note">If an AI model ever suggests a number you never said, Zaro throws it out.</p></Reveal>
         </Section>
 
+        {/* Who It's For Section */}
         <Section id="built-for" className="built">
           <div className="who-grid">
             <Reveal>
@@ -202,6 +276,7 @@ export default function Landing() {
           </div>
         </Section>
 
+        {/* Closing CTA */}
         <Section className="closing">
           <Reveal>
             <CounterScene className="closing-scene" />
