@@ -302,7 +302,7 @@ zaro/
 * **Node.js** `>= 18.0.0` (or Docker)
 * **Chrome or Edge Browser** (for native Web Speech API microphone support)
 
-### Option 1: Docker (Single Command — Recommended for Judging)
+### Option 1: Docker 
 
 Zero setup, no `.env` required, no external API keys needed:
 
